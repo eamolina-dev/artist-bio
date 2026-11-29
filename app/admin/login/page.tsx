@@ -115,7 +115,8 @@ function LoginForm() {
           return
         }
 
-        setMessage('Account created. Check your email to confirm it, then sign in.')
+        // setMessage('Account created. Check your email to confirm it, then sign in.')
+        setMessage('Account created. You can sign in now.')
         setIsSignUp(false)
       } finally {
         setLoading(false)
