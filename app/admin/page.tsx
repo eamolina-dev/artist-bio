@@ -120,7 +120,7 @@ export default function AdminPage() {
     }
   }, [loadAdminData, userId])
 
-  async function hasDuplicateProfileUrl(urls: string[], excludeReleaseId?: string) {
+  async function hasDuplicateProfileUrl(urls: string[]) {
     if (!profile || urls.length === 0) return false
 
     const { data: profileLinks, error } = await supabase
@@ -132,11 +132,23 @@ export default function AdminPage() {
 
     const existingUrls = [
       ...profileLinks.map((link) => link.url),
-      ...releases
-        .filter((release) => release.id !== excludeReleaseId)
-        .flatMap((release) => RELEASE_PLATFORMS.map(({ field }) => release[field])),
+      ...releases.flatMap((release) =>
+        RELEASE_PLATFORMS.map(({ field }) => release[field]),
+      ),
     ].filter((url): url is string => Boolean(url))
     const normalizedExistingUrls = new Set(existingUrls.map(normalizeUrl))
+    return urls.some((url) => normalizedExistingUrls.has(normalizeUrl(url)))
+  }
+
+  function hasDuplicateReleaseUrl(urls: string[], excludeReleaseId?: string) {
+    if (urls.length === 0) return false
+    const normalizedExistingUrls = new Set(
+      releases
+        .filter((release) => release.id !== excludeReleaseId)
+        .flatMap((release) => RELEASE_PLATFORMS.map(({ field }) => release[field]))
+        .filter((url): url is string => Boolean(url))
+        .map(normalizeUrl),
+    )
     return urls.some((url) => normalizedExistingUrls.has(normalizeUrl(url)))
   }
 
@@ -221,7 +233,13 @@ export default function AdminPage() {
     e.preventDefault()
     if (!profile) return
     if (!releaseTitle.trim()) return alert('A release title is required.')
-    if (!releaseDate) return alert('Release date is required.')
+    if (!isUpcoming && !releaseDate) return alert('Release date is required.')
+    if (isUpcoming && releaseDate) {
+      const today = new Date().toISOString().split('T')[0]
+      if (releaseDate < today) {
+        return alert('Upcoming releases cannot have a past release date')
+      }
+    }
 
     const urls = isUpcoming
       ? []
@@ -242,12 +260,20 @@ export default function AdminPage() {
 
     const normalizedUrls = urls.map(({ url }) => normalizeUrl(url))
     if (new Set(normalizedUrls).size !== normalizedUrls.length) {
-      return alert('This URL has already been added to your links or releases.')
+      const duplicateEntry = urls.find(({ url }, index) =>
+        normalizedUrls.indexOf(normalizeUrl(url)) !== index,
+      )
+      const duplicatePlatform = duplicateEntry
+        ? RELEASE_PLATFORMS.find(({ field }) => field === duplicateEntry.field)
+        : undefined
+      return alert(duplicatePlatform
+        ? `${duplicatePlatform.label}: This URL is already used in another field in this release`
+        : 'This URL is already used in another release')
     }
 
     try {
-      if (await hasDuplicateProfileUrl(urls.map(({ url }) => url), editingId ?? undefined)) {
-        return alert('This URL has already been added to your links or releases.')
+      if (hasDuplicateReleaseUrl(urls.map(({ url }) => url), editingId ?? undefined)) {
+        return alert('This URL is already used in another release')
       }
 
       const spotifyUrl = isUpcoming ? null : releaseUrls.spotify_url.trim() || null
@@ -612,7 +638,6 @@ export default function AdminPage() {
           coverUrl={coverUrl}
           setCoverUrl={setCoverUrl}
           releases={releases}
-          customLinks={customLinks}
           editingId={editingId}
           onSubmit={handleSaveRelease}
           onEdit={handleEditRelease}
