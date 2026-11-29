@@ -1,4 +1,5 @@
 import { Check, Disc3, MapPin, SlidersHorizontal } from 'lucide-react'
+import Link from 'next/link'
 
 interface ProfileHeaderProps {
   name: string
@@ -36,9 +37,12 @@ export function ProfileHeader({
         
         <div className="absolute inset-0 bg-gradient-to-b from-[#121316]/15 via-transparent to-[#181b20]" />
         
-        <div className="absolute left-5 top-5 flex items-center gap-2 rounded-full border border-white/15 bg-[#121316]/35 px-3 py-1.5 text-[10px] uppercase tracking-[0.18em] text-[#d5d0c8] backdrop-blur-md">
+        <Link
+          href="/"
+          className="absolute left-5 top-5 flex items-center gap-2 rounded-full border border-white/15 bg-[#121316]/35 px-3 py-1.5 text-[10px] uppercase tracking-[0.18em] text-[#d5d0c8] backdrop-blur-md transition-colors hover:text-white"
+        >
           <Disc3 className="size-3" /> Artist page
-        </div>
+        </Link>
 
         {onToggleCustomizer && (
           <button

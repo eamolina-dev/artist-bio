@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
 import { Database } from '@/types/supabase'
 import { ProfileHeader } from './profile-header'
@@ -221,6 +222,12 @@ export function ArtistBio({ slug }: ArtistBioProps) {
 
             <footer className="mt-12 border-t border-white/[0.06] pt-6 text-center font-mono text-[10px] uppercase tracking-[0.25em] text-[#606871]">
               artist-bio · crafted for independent music
+              <Link
+                href="/"
+                className="mt-3 block text-xs normal-case tracking-normal text-[#9299a1] transition-colors hover:text-[#e9e5df]"
+              >
+                Create your own artist page →
+              </Link>
             </footer>
           </div>
         </section>
