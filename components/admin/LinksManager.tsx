@@ -39,12 +39,15 @@ export function LinksManager({
       release.bandcamp_url,
       release.beatport_url,
     ])
-    if (
-      [...customLinks.map((link) => link.url), ...releaseUrls]
-        .filter((url): url is string => Boolean(url))
-        .some((url) => normalizeUrl(url) === normalizedUrl)
-    ) {
-      alert('This URL has already been added to your links or releases.')
+    const existingReleaseUrl = releaseUrls
+      .filter((url): url is string => Boolean(url))
+      .some((url) => normalizeUrl(url) === normalizedUrl)
+    if (existingReleaseUrl) {
+      alert('This URL is already used in another release')
+      return
+    }
+    if (customLinks.some((link) => normalizeUrl(link.url) === normalizedUrl)) {
+      alert('This URL is already used in another link')
       return
     }
     onSubmit(e)

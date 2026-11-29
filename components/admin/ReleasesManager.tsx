@@ -29,7 +29,6 @@ export function ReleasesManager({
   coverUrl,
   setCoverUrl,
   releases,
-  customLinks,
   editingId,
   onSubmit,
   onEdit,
@@ -54,7 +53,6 @@ export function ReleasesManager({
   coverUrl: string
   setCoverUrl: (v: string) => void
   releases: Database['public']['Tables']['releases']['Row'][]
-  customLinks: Database['public']['Tables']['custom_links']['Row'][]
   editingId: string | null
   onSubmit: (e: React.FormEvent) => void | Promise<void>
   onEdit: (release: Database['public']['Tables']['releases']['Row']) => void
@@ -82,6 +80,14 @@ export function ReleasesManager({
       return
     }
 
+    if (isUpcoming && releaseDate) {
+      const today = new Date().toISOString().split('T')[0]
+      if (releaseDate < today) {
+        alert('Upcoming releases cannot have a past release date')
+        return
+      }
+    }
+
     for (const { field, url } of urls) {
       const platform = RELEASE_PLATFORMS.find((item) => item.field === field)
       if (platform && !isUrlFromDomains(url, platform.domains)) {
@@ -90,20 +96,39 @@ export function ReleasesManager({
       }
     }
 
-    const existingUrls = [
-      ...customLinks.map((link) => link.url),
-      ...releases.flatMap((release) =>
-        release.id === editingId
-          ? []
-          : RELEASE_PLATFORMS.map(({ field }) => release[field]),
-      ),
-    ].filter((url): url is string => Boolean(url))
-    const normalizedUrls = urls.map(({ url }) => normalizeUrl(url))
-    if (
-      new Set(normalizedUrls).size !== normalizedUrls.length ||
-      normalizedUrls.some((url) => existingUrls.some((existing) => normalizeUrl(existing) === url))
-    ) {
-      alert('This URL has already been added to your links or releases.')
+    const normalizedInForm = new Map<string, string>()
+    for (const { field, url } of urls) {
+      const normalizedUrl = normalizeUrl(url)
+      if (normalizedInForm.has(normalizedUrl)) {
+        const platform = RELEASE_PLATFORMS.find((item) => item.field === field)
+        alert(platform
+          ? `${platform.label}: This URL is already used in another field in this release`
+          : 'This URL is already used in another release')
+        return
+      }
+      normalizedInForm.set(normalizedUrl, field)
+    }
+
+    for (const { field, url } of urls) {
+      const normalizedUrl = normalizeUrl(url)
+      const existingRelease = releases.find((release) =>
+        release.id !== editingId &&
+        RELEASE_PLATFORMS.some(({ field: releaseField }) => {
+          const existingUrl = release[releaseField]
+          return Boolean(existingUrl) && normalizeUrl(existingUrl as string) === normalizedUrl
+        }),
+      )
+      if (existingRelease) {
+        const platform = RELEASE_PLATFORMS.find((item) => item.field === field)
+        alert(platform
+          ? `${platform.label}: This URL is already used in another release`
+          : 'This URL is already used in another release')
+        return
+      }
+    }
+
+    if (!isUpcoming && !releaseDate) {
+      alert('Release date is required.')
       return
     }
 
@@ -195,7 +220,8 @@ export function ReleasesManager({
             <label className="block text-xs font-mono text-[#a0a0a0] mb-1">RELEASE DATE</label>
             <input
               type="date"
-              required
+              required={!isUpcoming}
+              min={isUpcoming ? new Date().toISOString().split('T')[0] : undefined}
               value={releaseDate}
               onChange={(e) => setReleaseDate(e.target.value)}
               className="w-full bg-[#121316] border border-[#2a2d34] rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-white"
